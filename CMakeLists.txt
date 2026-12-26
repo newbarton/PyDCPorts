@@ -19,27 +19,45 @@ endif()
 # ---- OpenSSL（AES-CBC 解密）----
 find_package(OpenSSL REQUIRED)
 
-# ---- DuckDB（可选）----
-option(PYDCPORTS_WITH_DUCKDB "Build the DuckDB connection backend" ON)
+# ---- 各数据库后端（按需开启）----
+option(PYDCPORTS_WITH_DUCKDB "Build the DuckDB backend" ON)
+option(PYDCPORTS_WITH_POSTGRES "Build the PostgreSQL/KingbaseES (libpq) backend" OFF)
+option(PYDCPORTS_WITH_MYSQL "Build the MySQL (libmysqlclient) backend" OFF)
+option(PYDCPORTS_WITH_ODBC "Build the ODBC/Dameng backend" OFF)
+
 if(PYDCPORTS_WITH_DUCKDB)
     find_path(DUCKDB_INCLUDE_DIR duckdb.h)
     find_library(DUCKDB_LIBRARY duckdb)
     if(NOT DUCKDB_INCLUDE_DIR OR NOT DUCKDB_LIBRARY)
-        message(FATAL_ERROR
-            "未找到 DuckDB C 库。请安装 libduckdb 并设置 DUCKDB_INCLUDE_DIR / DUCKDB_LIBRARY，"
-            "或关闭 -DPYDCPORTS_WITH_DUCKDB=OFF。")
+        message(FATAL_ERROR "未找到 DuckDB C 库。请安装 libduckdb 并设置 DUCKDB_INCLUDE_DIR/DUCKDB_LIBRARY，或 -DPYDCPORTS_WITH_DUCKDB=OFF。")
     endif()
 endif()
 
-# ---- PostgreSQL / libpq（可选，等价 psycopg2 / psycopg 底层）----
-option(PYDCPORTS_WITH_POSTGRES "Build the PostgreSQL (libpq) connection backend" ON)
 if(PYDCPORTS_WITH_POSTGRES)
     find_path(POSTGRESQL_INCLUDE_DIR libpq-fe.h)
     find_library(POSTGRESQL_LIBRARY pq)
     if(NOT POSTGRESQL_INCLUDE_DIR OR NOT POSTGRESQL_LIBRARY)
-        message(FATAL_ERROR
-            "未找到 libpq。请安装 libpq-dev 并设置 POSTGRESQL_INCLUDE_DIR / POSTGRESQL_LIBRARY，"
-            "或关闭 -DPYDCPORTS_WITH_POSTGRES=OFF。")
+        message(FATAL_ERROR "未找到 libpq。请安装 libpq-dev 并设置 POSTGRESQL_INCLUDE_DIR/POSTGRESQL_LIBRARY，或 -DPYDCPORTS_WITH_POSTGRES=OFF。")
+    endif()
+endif()
+
+if(PYDCPORTS_WITH_MYSQL)
+    find_path(MYSQL_INCLUDE_DIR mysql.h)
+    find_library(MYSQL_LIBRARY mysqlclient)
+    if(NOT MYSQL_INCLUDE_DIR OR NOT MYSQL_LIBRARY)
+        message(FATAL_ERROR "未找到 libmysqlclient。请安装 libmysqlclient-dev 并设置 MYSQL_INCLUDE_DIR/MYSQL_LIBRARY，或 -DPYDCPORTS_WITH_MYSQL=OFF。")
+    endif()
+endif()
+
+if(PYDCPORTS_WITH_ODBC)
+    find_path(ODBC_INCLUDE_DIR sql.h)
+    if(WIN32)
+        find_library(ODBC_LIBRARY odbc32)
+    else()
+        find_library(ODBC_LIBRARY odbc)
+    endif()
+    if(NOT ODBC_INCLUDE_DIR OR NOT ODBC_LIBRARY)
+        message(FATAL_ERROR "未找到 ODBC。请安装 unixODBC 并设置 ODBC_INCLUDE_DIR/ODBC_LIBRARY，或 -DPYDCPORTS_WITH_ODBC=OFF。")
     endif()
 endif()
 
@@ -56,6 +74,12 @@ endif()
 if(PYDCPORTS_WITH_POSTGRES)
     list(APPEND PYDC_SOURCES src/postgres_connection.cpp)
 endif()
+if(PYDCPORTS_WITH_MYSQL)
+    list(APPEND PYDC_SOURCES src/mysql_connection.cpp)
+endif()
+if(PYDCPORTS_WITH_ODBC)
+    list(APPEND PYDC_SOURCES src/odbc_connection.cpp)
+endif()
 
 pybind11_add_module(pydcports ${PYDC_SOURCES})
 
@@ -67,11 +91,20 @@ if(PYDCPORTS_WITH_DUCKDB)
     target_include_directories(pydcports PRIVATE ${DUCKDB_INCLUDE_DIR})
     target_link_libraries(pydcports PRIVATE ${DUCKDB_LIBRARY})
 endif()
-
 if(PYDCPORTS_WITH_POSTGRES)
     target_compile_definitions(pydcports PRIVATE PYDC_WITH_POSTGRES=1)
     target_include_directories(pydcports PRIVATE ${POSTGRESQL_INCLUDE_DIR})
     target_link_libraries(pydcports PRIVATE ${POSTGRESQL_LIBRARY})
+endif()
+if(PYDCPORTS_WITH_MYSQL)
+    target_compile_definitions(pydcports PRIVATE PYDC_WITH_MYSQL=1)
+    target_include_directories(pydcports PRIVATE ${MYSQL_INCLUDE_DIR})
+    target_link_libraries(pydcports PRIVATE ${MYSQL_LIBRARY})
+endif()
+if(PYDCPORTS_WITH_ODBC)
+    target_compile_definitions(pydcports PRIVATE PYDC_WITH_ODBC=1)
+    target_include_directories(pydcports PRIVATE ${ODBC_INCLUDE_DIR})
+    target_link_libraries(pydcports PRIVATE ${ODBC_LIBRARY})
 endif()
 
 # 编译选项
