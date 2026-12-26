@@ -1,5 +1,6 @@
 #include "odbc_connection.h"
 
+#include <windows.h>
 #include <sql.h>
 #include <sqlext.h>
 
