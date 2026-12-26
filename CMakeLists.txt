@@ -143,7 +143,7 @@ endif()
 
 # 编译选项
 if(MSVC)
-    target_compile_options(pydcports PRIVATE /W4 /EHsc)
+    target_compile_options(pydcports PRIVATE /W4 /EHsc /utf-8)
 else()
     target_compile_options(pydcports PRIVATE -Wall -Wextra)
 endif()

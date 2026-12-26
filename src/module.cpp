@@ -65,4 +65,15 @@ PYBIND11_MODULE(pydcports, m) {
           },
           py::arg("kind"), py::arg("username"), py::arg("encrypted"),
           "解密连接串并建立数据库连接。kind 目前支持 'duckdb'。");
+
+    m.def("decrypt",
+          [](const std::string& username, const std::string& encrypted) {
+              pydcports::SecureBuffer masterKey = pydcports::CreateKeyProvider()->GetMasterKey();
+              pydcports::SecureBuffer plain = pydcports::DecryptConnectionString(masterKey, username, encrypted);
+              std::string result = plain.to_string();
+              plain.wipe();
+              return result;
+          },
+          py::arg("username"), py::arg("encrypted"),
+          "解密连接串（不建立连接），用于验证或单独解密。");
 }
