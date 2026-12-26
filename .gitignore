@@ -1,0 +1,26 @@
+# 构建产物
+build/
+*.o
+*.obj
+*.pyd
+*.so
+*.dylib
+*.dll
+__pycache__/
+*.pyc
+
+# 密钥与敏感文件（绝不提交）
+*.key
+*.pem
+master.key
+.env
+.env.*
+
+# IDE
+.vs/
+.idea/
+*.user
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
