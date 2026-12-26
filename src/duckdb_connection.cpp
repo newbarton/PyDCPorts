@@ -86,12 +86,4 @@ bool DuckDbConnection::IsOpen() const {
     return _conn != nullptr;
 }
 
-std::unique_ptr<DbConnection> CreateConnection(const std::string& kind) {
-    if (kind == "duckdb") {
-        return std::make_unique<DuckDbConnection>();
-    }
-    // 可在此扩展 libpq / mysqlclient / ODBC 等实现
-    throw std::runtime_error("不支持的数据库类型：" + kind);
-}
-
 }  // namespace pydcports

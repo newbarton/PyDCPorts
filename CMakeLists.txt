@@ -31,12 +31,33 @@ if(PYDCPORTS_WITH_DUCKDB)
     endif()
 endif()
 
-pybind11_add_module(pydcports
+# ---- PostgreSQL / libpq（可选，等价 psycopg2 / psycopg 底层）----
+option(PYDCPORTS_WITH_POSTGRES "Build the PostgreSQL (libpq) connection backend" ON)
+if(PYDCPORTS_WITH_POSTGRES)
+    find_path(POSTGRESQL_INCLUDE_DIR libpq-fe.h)
+    find_library(POSTGRESQL_LIBRARY pq)
+    if(NOT POSTGRESQL_INCLUDE_DIR OR NOT POSTGRESQL_LIBRARY)
+        message(FATAL_ERROR
+            "未找到 libpq。请安装 libpq-dev 并设置 POSTGRESQL_INCLUDE_DIR / POSTGRESQL_LIBRARY，"
+            "或关闭 -DPYDCPORTS_WITH_POSTGRES=OFF。")
+    endif()
+endif()
+
+# ---- 核心源码（始终编译）----
+set(PYDC_SOURCES
     src/module.cpp
     src/key_provider.cpp
     src/crypto.cpp
-    src/duckdb_connection.cpp
+    src/db_connection.cpp
 )
+if(PYDCPORTS_WITH_DUCKDB)
+    list(APPEND PYDC_SOURCES src/duckdb_connection.cpp)
+endif()
+if(PYDCPORTS_WITH_POSTGRES)
+    list(APPEND PYDC_SOURCES src/postgres_connection.cpp)
+endif()
+
+pybind11_add_module(pydcports ${PYDC_SOURCES})
 
 target_include_directories(pydcports PRIVATE src)
 target_link_libraries(pydcports PRIVATE OpenSSL::Crypto)
@@ -47,7 +68,13 @@ if(PYDCPORTS_WITH_DUCKDB)
     target_link_libraries(pydcports PRIVATE ${DUCKDB_LIBRARY})
 endif()
 
-# 支持多平台下安装到 site-packages
+if(PYDCPORTS_WITH_POSTGRES)
+    target_compile_definitions(pydcports PRIVATE PYDC_WITH_POSTGRES=1)
+    target_include_directories(pydcports PRIVATE ${POSTGRESQL_INCLUDE_DIR})
+    target_link_libraries(pydcports PRIVATE ${POSTGRESQL_LIBRARY})
+endif()
+
+# 编译选项
 if(MSVC)
     target_compile_options(pydcports PRIVATE /W4 /EHsc)
 else()

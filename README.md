@@ -98,13 +98,22 @@ plain.wipe();                                  // 用完立即清零
 
 ## 构建
 
-依赖：CMake ≥ 3.20、pybind11、OpenSSL（libcrypto）、目标数据库客户端库（DuckDB 的 `duckdb.h` 等）。
+依赖：CMake ≥ 3.20、pybind11、OpenSSL（libcrypto）、目标数据库客户端库。
+
+支持的连接后端（可按需开关）：
+
+| 后端 | kind | 客户端库 | 对应 Python 生态 |
+| --- | --- | --- | --- |
+| DuckDB | `duckdb` | DuckDB C API（`duckdb.h` + `libduckdb`） | — |
+| PostgreSQL | `postgres` | libpq（`libpq-fe.h` + `libpq`） | psycopg2 / psycopg 底层 |
 
 ```bash
-cmake -B build -DPYDCPORTS_WITH_DUCKDB=ON
+cmake -B build -DPYDCPORTS_WITH_DUCKDB=ON -DPYDCPORTS_WITH_POSTGRES=ON
 cmake --build build
 # 产物：build/pydcports.<pyd>
 ```
+
+> 未安装某客户端库时，用 `-DPYDCPORTS_WITH_XXX=OFF` 关闭对应后端（解密核心不依赖它们）。
 
 ## Python 示例
 
@@ -113,4 +122,4 @@ export PYDC_MASTER_KEY=base64:...
 python python/demo_duckdb.py
 ```
 
-见 `python/demo_duckdb.py`。
+见 `python/demo_duckdb.py`（DuckDB）。PostgreSQL 用法相同，`kind` 改为 `"postgres"`、连接串为 libpq conninfo（`host=... port=... dbname=... user=... password=...`）。
