@@ -25,13 +25,13 @@ Byeis 的 `SecurityContext` 采用可插拔 `ISecurityAlgorithm`。本项目的�
 
 ## 密钥管理与存放（关键问题）
 
-解密主密钥的存放，必须同时满足「安全」和「可由库使用者设置」。按安全性从低到高给出可选方案，并通过 `PYDCPORTS_KEY_PROVIDER` 环境变量切换：
+解密主密钥的存放，必须同时满足「安全」和「可由库使用者设置」。按安全性从低到高给出可选方案，并通过 `PYDC_KEY_PROVIDER` 环境变量切换：
 
 ### 1. 环境变量（默认，适合开发/简单部署）
 
 ```bash
-export PYDCPORTS_KEY_PROVIDER=env
-export PYDCPORTS_MASTER_KEY=base64:<32字节随机密钥的base64>
+export PYDC_KEY_PROVIDER=env
+export PYDC_MASTER_KEY=base64:<32字节随机密钥的base64>
 ```
 
 - 优点：跨平台、零依赖、易设置。
@@ -40,8 +40,8 @@ export PYDCPORTS_MASTER_KEY=base64:<32字节随机密钥的base64>
 ### 2. 密钥文件 + 严格权限（适合单机）
 
 ```bash
-export PYDCPORTS_KEY_PROVIDER=file
-export PYDCPORTS_KEY_FILE=/etc/pydcports/master.key   # 0600 权限
+export PYDC_KEY_PROVIDER=file
+export PYDC_KEY_FILE=/etc/pydcports/master.key   # 0600 权限
 ```
 
 - 文件内容为 32 字节随机密钥（二进制或 hex）。
@@ -76,7 +76,7 @@ export PYDCPORTS_KEY_FILE=/etc/pydcports/master.key   # 0600 权限
 **核心原则**：
 1. 密钥**永不写入源码、永不提交到仓库**（`.gitignore` 已排除密钥文件与本地配置）。
 2. 密钥提供器做成**可插拔接口** `IKeyProvider`，使用者可自定义（例如接入自己公司的 KMS）。
-3. 提供 `PYDCPORTS_KEY_PROVIDER` 切换，不硬编码任何单一来源。
+3. 提供 `PYDC_KEY_PROVIDER` 切换，不硬编码任何单一来源。
 
 ---
 
@@ -109,7 +109,7 @@ cmake --build build
 ## Python 示例
 
 ```bash
-export PYDCPORTS_MASTER_KEY=base64:...
+export PYDC_MASTER_KEY=base64:...
 python python/demo_duckdb.py
 ```
 

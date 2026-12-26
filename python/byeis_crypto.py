@@ -58,6 +58,48 @@ def encrypt_connection_string(master_key: bytes, username: str, plaintext: str) 
     return safe_base64_encode(ciphertext)
 
 
+def safe_base64_decode(text: str) -> bytes:
+    """Byeis Safe Base64 解码（尾部 ~ 为填充）。"""
+    value = {}
+    for i, c in enumerate(ALPHABET):
+        value[c] = i
+    n = len(text)
+    while n > 0 and text[n - 1] == "~":
+        n -= 1
+    out = bytearray(n * 6 // 8)
+    index = pos = 0
+    remain = n % 4
+    while index < n - remain:
+        buf = [value[text[index + i]] for i in range(4)]
+        out[pos] = (buf[0] << 2) | (buf[1] >> 4)
+        out[pos + 1] = ((buf[1] & 15) << 4) | (buf[2] >> 2)
+        out[pos + 2] = ((buf[2] & 3) << 6) | buf[3]
+        index += 4
+        pos += 3
+    if remain == 2:
+        buf = [value[text[index + i]] for i in range(2)]
+        out[pos] = (buf[0] << 2) | (buf[1] >> 4)
+    elif remain == 3:
+        buf = [value[text[index + i]] for i in range(3)]
+        out[pos] = (buf[0] << 2) | (buf[1] >> 4)
+        out[pos + 1] = (buf[1] << 4) | (buf[2] >> 2)
+    return bytes(out)
+
+
+def decrypt_connection_string(master_key: bytes, username: str, ciphertext: str) -> str:
+    """按 Byeis 规格解密（与 PyDCPorts C++ 端一致）。"""
+    key = arrange(master_key, 32)
+    iv = arrange(username.lower().encode("utf-8"), 16)
+
+    raw = safe_base64_decode(ciphertext)
+    decryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).decryptor()
+    padded = decryptor.update(raw) + decryptor.finalize()
+
+    unpadder = PKCS7(128).unpadder()
+    plain = unpadder.update(padded) + unpadder.finalize()
+    return plain.decode("utf-8")
+
+
 def parse_master_key(text: Optional[str]) -> bytes:
     """解析 PYDC_MASTER_KEY 环境变量的值（支持 base64: / hex: / 裸 hex）。"""
     if not text:
