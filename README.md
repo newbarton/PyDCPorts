@@ -106,10 +106,10 @@ plain.wipe();                                  // 用完立即清零
 | --- | --- | --- | --- |
 | DuckDB | `duckdb` | DuckDB C API（`duckdb.h` + `libduckdb`） | — |
 | PostgreSQL | `postgres` | libpq（`libpq-fe.h` + `libpq`） | psycopg2 / psycopg 底层 |
-| KingbaseES | `kingbase` / `kingbasees` | libpq（协议兼容，复用 PostgreSQL 后端） | — |
+| KingbaseES | `kingbase` / `kingbasees` | libkingbase / ksclient（专用客户端库，API 与 libpq 一致） | — |
 | MySQL | `mysql` | libmysqlclient（`mysql.h` + `libmysqlclient`） | mysqlclient / PyMySQL 底层 |
 | ODBC | `odbc` | ODBC C API（`sql.h` + unixODBC/odbc32） | pyodbc 底层 |
-| Dameng | `dameng` | ODBC（达梦提供 DM ODBC 驱动） | — |
+| Dameng | `dameng` | 达梦 DPI（`dpi.h` + `libdmdpi.so` / `dmdpi.dll`） | — |
 
 ```bash
 cmake -B build -DPYDCPORTS_WITH_DUCKDB=ON
