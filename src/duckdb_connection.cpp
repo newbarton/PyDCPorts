@@ -3,27 +3,19 @@
 #include <stdexcept>
 #include <string>
 
-#include <duckdb.h>
-
-#include "secure_buffer.h"
+#include "conn_string.h"
 
 namespace pydcports {
 
 namespace {
 // 从 Byeis 风格的连接串中提取 DuckDB 数据库路径（形如 "Data Source=<path>" 或直接是路径）。
 std::string ExtractPath(const std::string& connStr) {
-    const std::string prefix = "data source=";
-    size_t pos = connStr.find(prefix);
-    if (pos != std::string::npos) {
-        std::string rest = connStr.substr(pos + prefix.size());
-        // 去掉后续的分号分隔的其它键值
-        size_t semi = rest.find(';');
-        if (semi != std::string::npos) rest = rest.substr(0, semi);
-        // 去掉可能的首尾空格/引号
-        size_t b = rest.find_first_not_of(" \t\"");
-        size_t e = rest.find_last_not_of(" \t\"");
-        if (b == std::string::npos) return std::string();
-        return rest.substr(b, e - b + 1);
+    auto map = ParseConnString(connStr);
+    if (!map.empty()) {
+        std::string path = GetValue(map, {"data source", "database", "db", "path"});
+        if (!path.empty()) {
+            return path;
+        }
     }
     return connStr;
 }
@@ -38,17 +30,20 @@ DuckDbConnection::~DuckDbConnection() {
 void DuckDbConnection::Connect(const std::string& connectionString) {
     Close();
     std::string path = ExtractPath(connectionString);
-    // 解密后的明文需谨慎处理：这里直接交给 duckdb_open 后，原 SecureBuffer 由调用方清零。
     if (path.empty()) {
         path = ":memory:";
     }
 
-    duckdb_database* db = nullptr;
+    duckdb_database db = nullptr;
     char* err = nullptr;
-    if (duckdb_open(path.c_str(), &db) == DuckDBError) {
-        throw std::runtime_error("duckdb_open 失败");
+    if (duckdb_open_ext(path.c_str(), &db, nullptr, &err) == DuckDBError) {
+        std::string msg = err ? err : "未知错误";
+        if (err) {
+            duckdb_free(err);
+        }
+        throw std::runtime_error("duckdb_open 失败: " + msg);
     }
-    duckdb_connection* conn = nullptr;
+    duckdb_connection conn = nullptr;
     if (duckdb_connect(db, &conn) == DuckDBError) {
         duckdb_close(&db);
         throw std::runtime_error("duckdb_connect 失败");

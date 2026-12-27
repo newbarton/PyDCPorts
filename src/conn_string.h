@@ -1,4 +1,5 @@
 #pragma once
+#include <cctype>
 #include <string>
 #include <unordered_map>
 
@@ -24,6 +25,10 @@ inline std::unordered_map<std::string, std::string> ParseConnString(const std::s
             value = value.substr(b, e - b + 1);
         }
         if (!key.empty()) {
+            // 键名归一化为小写，保证大小写不敏感匹配
+            for (char& c : key) {
+                c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            }
             map[key] = value;
         }
         pos = (semi == std::string::npos) ? s.size() : semi + 1;

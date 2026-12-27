@@ -1,12 +1,11 @@
 #pragma once
-#include "db_connection.h"
+#include <duckdb.h>
 
-struct duckdb_database;
-struct duckdb_connection;
+#include "db_connection.h"
 
 namespace pydcports {
 
-// DuckDB 连接实现（基于 DuckDB C API）。
+// DuckDB 连接实现（基于 DuckDB C API）。duckdb_database / duckdb_connection 均为指针 typedef。
 class DuckDbConnection : public DbConnection {
 public:
     DuckDbConnection();
@@ -18,8 +17,8 @@ public:
     bool IsOpen() const override;
 
 private:
-    duckdb_database* _db = nullptr;
-    duckdb_connection* _conn = nullptr;
+    duckdb_database _db = nullptr;
+    duckdb_connection _conn = nullptr;
 };
 
 }  // namespace pydcports
