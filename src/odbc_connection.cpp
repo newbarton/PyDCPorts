@@ -11,12 +11,20 @@ namespace pydcports {
 
 namespace {
 void ThrowOdbcError(SQLSMALLINT handleType, SQLHANDLE handle, const char* what) {
-    SQLCHAR state[6];
+    SQLWCHAR state[6];
     SQLINTEGER native;
-    SQLCHAR msg[SQL_MAX_MESSAGE_LENGTH];
+    SQLWCHAR msg[SQL_MAX_MESSAGE_LENGTH];
     SQLSMALLINT len;
-    if (SQLGetDiagRec(handleType, handle, 1, state, &native, msg, SQL_MAX_MESSAGE_LENGTH, &len) == SQL_SUCCESS) {
-        throw std::runtime_error(std::string(what) + ": " + reinterpret_cast<const char*>(msg));
+    // 用宽字符版 SQLGetDiagRecW（UTF-16），避免 ANSI 版在中文系统返回 GBK 导致乱码
+    if (SQLGetDiagRecW(handleType, handle, 1, state, &native, msg, SQL_MAX_MESSAGE_LENGTH, &len) == SQL_SUCCESS) {
+        // UTF-16 -> UTF-8，便于 pybind11 正确传给 Python
+        int utf8Len = WideCharToMultiByte(CP_UTF8, 0, msg, len, nullptr, 0, nullptr, nullptr);
+        std::string utf8Msg;
+        if (utf8Len > 0) {
+            utf8Msg.resize(static_cast<size_t>(utf8Len));
+            WideCharToMultiByte(CP_UTF8, 0, msg, len, &utf8Msg[0], utf8Len, nullptr, nullptr);
+        }
+        throw std::runtime_error(std::string(what) + ": " + utf8Msg);
     }
     throw std::runtime_error(what);
 }
